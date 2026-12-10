@@ -42,6 +42,26 @@ class TestLLMJudgeConfig:
         with pytest.raises(ValueError):
             LLMJudgeConfig(temperature=1.5)
 
+    @pytest.mark.parametrize(
+        "prefix",
+        ["", "global.", "us.", "us-gov.", "eu.", "apac.", "au.", "jp.", "in.", "ca."],
+    )
+    def test_accepts_claude_inference_profiles(self, prefix):
+        model_id = f"{prefix}anthropic.claude-sonnet-4-6"
+        assert LLMJudgeConfig(model_id=model_id).model_id == model_id
+
+    @pytest.mark.parametrize(
+        "model_id",
+        [
+            "amazon.nova-pro-v1:0",
+            "global.amazon.nova-2-lite-v1:0",
+            "xx.anthropic.claude-sonnet-4-6",
+        ],
+    )
+    def test_rejects_other_models(self, model_id):
+        with pytest.raises(ValueError, match="Unvetted judge model_id"):
+            LLMJudgeConfig(model_id=model_id)
+
 
 class TestUAEFConfig:
     def test_defaults(self):
