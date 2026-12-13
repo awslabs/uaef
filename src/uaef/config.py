@@ -55,9 +55,15 @@ class AWSConfig(BaseModel):
 #: NOT change which models actually work today.
 _VETTED_JUDGE_MODEL_PREFIXES: tuple = (
     "anthropic.claude",
+    "global.anthropic.claude",
     "us.anthropic.claude",
+    "us-gov.anthropic.claude",
     "eu.anthropic.claude",
     "apac.anthropic.claude",
+    "au.anthropic.claude",
+    "jp.anthropic.claude",
+    "in.anthropic.claude",
+    "ca.anthropic.claude",
 )
 
 
