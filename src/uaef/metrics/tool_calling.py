@@ -308,17 +308,20 @@ class ToolSequenceCorrectnessMetric(BaseMetric):
         # Calculate sequence similarity using longest common subsequence
         def lcs_length(seq1: List[str], seq2: List[str]) -> int:
             """Calculate longest common subsequence length."""
-            m, n = len(seq1), len(seq2)
-            dp = [[0] * (n + 1) for _ in range(m + 1)]
+            if len(seq1) < len(seq2):
+                seq1, seq2 = seq2, seq1
 
-            for i in range(1, m + 1):
-                for j in range(1, n + 1):
-                    if seq1[i - 1] == seq2[j - 1]:
-                        dp[i][j] = dp[i - 1][j - 1] + 1
+            # Only the previous row and the current prefix are needed.
+            previous = [0] * (len(seq2) + 1)
+            for name in seq1:
+                current = [0]
+                for j, other in enumerate(seq2, start=1):
+                    if name == other:
+                        current.append(previous[j - 1] + 1)
                     else:
-                        dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])
-
-            return dp[m][n]
+                        current.append(max(previous[j], current[-1]))
+                previous = current
+            return previous[-1]
 
         lcs_len = lcs_length(expected_sequence, called_sequence)
         max_len = max(len(expected_sequence), len(called_sequence))
