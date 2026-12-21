@@ -16,6 +16,7 @@ from botocore.exceptions import ClientError
 
 from uaef.config import get_config
 from uaef.logging import get_logger
+from uaef.metrics.utils import extract_judge_text
 
 logger = get_logger(__name__)
 
@@ -411,7 +412,7 @@ class BedrockClient:
         
         # Anthropic Claude models
         if "anthropic.claude" in model_id:
-            response_text = response_body.get('content', [{}])[0].get('text', '')
+            response_text = extract_judge_text(response_body)
             metadata['usage'] = response_body.get('usage', {})
             metadata['stop_reason'] = response_body.get('stop_reason')
         
@@ -448,7 +449,7 @@ class BedrockClient:
         
         # Default (Anthropic-style)
         else:
-            response_text = response_body.get('content', [{}])[0].get('text', '')
+            response_text = extract_judge_text(response_body)
             metadata['usage'] = response_body.get('usage', {})
         
         return response_text, metadata

@@ -431,6 +431,17 @@ def loads_judge_json(text: str) -> Any:
         )
 
 
+def extract_judge_text(response_body: dict) -> str:
+    """Read visible text in order, skipping thinking and tool-use blocks."""
+    return "".join(
+        block["text"]
+        for block in response_body.get("content") or []
+        if isinstance(block, dict)
+        and block.get("type", "text") == "text"
+        and isinstance(block.get("text"), str)
+    )
+
+
 def extract_json_from_llm_response(text: str) -> dict:
     """
     Extract and parse JSON from LLM response text.

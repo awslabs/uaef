@@ -19,6 +19,7 @@ from uaef.metrics.utils import (
     build_claude_judge_body,
     build_judge_system_prompt,
     extract_json_from_llm_response,
+    extract_judge_text,
     validate_judge_response,
     wrap_untrusted,
 )
@@ -486,7 +487,7 @@ class DelegationQualityMetric(BaseMetric):
         
         # Parse response
         response_body = json.loads(response_obj.get('body').read())
-        raw_text = response_body.get('content')[0]['text']
+        raw_text = extract_judge_text(response_body)
         response_json = extract_json_from_llm_response(raw_text)
         # Security review M-05: validate shape/types before use, not just
         # the score's numeric range.
@@ -734,7 +735,7 @@ class WorkflowCompletionMetric(BaseMetric):
         
         # Parse response
         response_body = json.loads(response_obj.get('body').read())
-        raw_text = response_body.get('content')[0]['text']
+        raw_text = extract_judge_text(response_body)
         response_json = extract_json_from_llm_response(raw_text)
         # Security review M-05: validate shape/types before use, not just
         # the score's numeric range.
