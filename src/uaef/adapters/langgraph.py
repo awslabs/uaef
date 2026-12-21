@@ -118,14 +118,14 @@ class LangGraphAdapter(BaseAdapter):
         {
             "stream_events": [...],
             "agent_node_name": "agent",   # optional; inferred if omitted
-            "tool_node_name": "tools",
+            "tool_node_name": "tools",  # optional; otherwise infer all tool nodes
         }
 
         Expected for multi-agent:
         {
             "stream_events": [...],
             "agent_node_names": ["researcher", "writer", "reviewer"],  # optional; inferred if omitted
-            "tool_node_name": "tools",
+            "tool_node_name": "tools",  # optional; otherwise infer all tool nodes
             "orchestrator_node_name": "orchestrator",  # optional
         }
 
@@ -195,16 +195,21 @@ class LangGraphAdapter(BaseAdapter):
 
             # Resolve agent/tool node names: explicit values > infer from message types
             agent_node_names = raw_data.get("agent_node_names")
-            if not isinstance(agent_node_names, list):
-                agent_node_names, inferred_tool_nodes = self._infer_agent_and_tool_nodes(stream_events)
-                tool_node_name = (
-                    raw_data.get("tool_node_name")
-                    or (inferred_tool_nodes[0] if inferred_tool_nodes else "tools")
-                )
-                raw_data = {**raw_data, "agent_node_names": agent_node_names, "tool_node_name": tool_node_name}
-            else:
-                tool_node_name = raw_data.get("tool_node_name", "tools")
+            tool_node_name = raw_data.get("tool_node_name")
+            tool_node_names = [tool_node_name] if tool_node_name else []
+            if not isinstance(agent_node_names, list) or not tool_node_names:
+                agents, tools = self._infer_agent_and_tool_nodes(stream_events)
+                if not isinstance(agent_node_names, list):
+                    agent_node_names = agents
+                if not tool_node_names:
+                    # An agent can replay tool messages as part of its history.
+                    tool_node_names = [name for name in tools if name not in agent_node_names]
 
+            raw_data = {
+                **raw_data,
+                "agent_node_names": agent_node_names,
+                "tool_node_names": tool_node_names or ["tools"],
+            }
             if len(agent_node_names) > 1:
                 return self._transform_multi_agent(raw_data)
 
@@ -329,23 +334,6 @@ class LangGraphAdapter(BaseAdapter):
         has_tokens = False
         has_cost = False
 
-        def _build_trace_for_events(stream_events):
-            """Build a per-turn or full trace from raw events.
-
-            Picks single-agent vs. multi-agent based on inferred agent nodes,
-            mirroring the dispatch in transform_to_canonical().
-            """
-            agent_nodes, tool_nodes = self._infer_agent_and_tool_nodes(stream_events)
-            payload: Dict[str, Any] = {"stream_events": stream_events}
-            if tool_nodes:
-                payload["tool_node_name"] = tool_nodes[0]
-            if len(agent_nodes) > 1:
-                payload["agent_node_names"] = agent_nodes
-                return self._transform_multi_agent(payload)
-            if agent_nodes:
-                payload["agent_node_name"] = agent_nodes[0]
-            return self._transform_single_agent(payload)
-
         def _set_trace_field(trace, field, value):
             """Set a field on either an AgentTrace or a MultiAgentTrace.
 
@@ -362,7 +350,7 @@ class LangGraphAdapter(BaseAdapter):
                 setattr(trace, field, value)
 
         for turn in turns:
-            turn_trace = _build_trace_for_events(turn["stream_events"])
+            turn_trace = self.transform_to_canonical({"stream_events": turn["stream_events"]})
 
             if turn.get("latency") is not None:
                 _set_trace_field(turn_trace, "latency", turn["latency"])
@@ -387,7 +375,7 @@ class LangGraphAdapter(BaseAdapter):
             per_turn_traces.append(turn_trace)
             all_events.extend(turn["stream_events"])
 
-        full_trace = _build_trace_for_events(all_events)
+        full_trace = self.transform_to_canonical({"stream_events": all_events})
         full_trace.session_id = session_id
         if has_latency:
             _set_trace_field(full_trace, "latency", agg_latency)
@@ -455,7 +443,7 @@ class LangGraphAdapter(BaseAdapter):
         """
         stream_events = raw_data.get("stream_events", [])
         agent_node_names = raw_data.get("agent_node_names", [])
-        tool_node_name = raw_data.get("tool_node_name", "tools")
+        tool_node_names = raw_data["tool_node_names"]
         orchestrator_name = raw_data.get("orchestrator_node_name")
 
         # Build per-agent data by scanning events
@@ -491,7 +479,7 @@ class LangGraphAdapter(BaseAdapter):
                 if not value_messages:
                     continue
 
-                if key == tool_node_name:
+                if key in tool_node_names:
                     self._apply_tool_results(value_messages, pending)
                     continue
 
@@ -775,7 +763,7 @@ class LangGraphAdapter(BaseAdapter):
             tool_calls = []
             stream_events = raw_data.get("stream_events", [])
             agent_node_name = raw_data.get("agent_node_name", "agent")
-            tool_node_name = raw_data.get("tool_node_name", "tools")
+            tool_node_names = raw_data.get("tool_node_names", [raw_data.get("tool_node_name", "tools")])
             
             pending: Dict[str, ToolCall] = {}
 
@@ -815,7 +803,7 @@ class LangGraphAdapter(BaseAdapter):
 
                     
                     # Extract tool results from tool node
-                    elif key == tool_node_name and isinstance(value, dict):
+                    elif key in tool_node_names and isinstance(value, dict):
                         if "messages" in value:
                             self._apply_tool_results(value["messages"], pending)
                         elif tool_calls:
