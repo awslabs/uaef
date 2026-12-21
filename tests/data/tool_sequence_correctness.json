@@ -447,6 +447,59 @@
       }
     },
     {
+      "name": "repeated_tool_with_gap",
+      "description": "Count both searches across an inserted step without matching the same call twice",
+      "scenario_type": "partial",
+      "expected_score": 0.75,
+      "trace": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "Search twice and summarize",
+            "timestamp": "2024-04-15T10:00:00Z"
+          }
+        ],
+        "tool_calls": [
+          {
+            "name": "search",
+            "arguments": {},
+            "timestamp": "2024-04-15T10:00:01Z"
+          },
+          {
+            "name": "extract",
+            "arguments": {},
+            "timestamp": "2024-04-15T10:00:02Z"
+          },
+          {
+            "name": "search",
+            "arguments": {},
+            "timestamp": "2024-04-15T10:00:03Z"
+          },
+          {
+            "name": "summarize",
+            "arguments": {},
+            "timestamp": "2024-04-15T10:00:04Z"
+          }
+        ]
+      },
+      "ground_truth": {
+        "expected_tool_calls": [
+          {
+            "name": "search",
+            "arguments": {}
+          },
+          {
+            "name": "search",
+            "arguments": {}
+          },
+          {
+            "name": "summarize",
+            "arguments": {}
+          }
+        ]
+      }
+    },
+    {
       "name": "missing_ground_truth",
       "description": "No ground truth provided - should return None",
       "scenario_type": "not_applicable",
