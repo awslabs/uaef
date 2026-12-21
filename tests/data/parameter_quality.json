@@ -346,6 +346,98 @@
       }
     },
     {
+      "name": "boolean_and_number",
+      "description": "A flag and a numeric argument are distinct even when Python considers them equal",
+      "scenario_type": "partial",
+      "expected_score": 0.5,
+      "trace": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "Search",
+            "timestamp": "2024-04-15T10:00:00Z"
+          }
+        ],
+        "tool_calls": [
+          {
+            "name": "search",
+            "arguments": {
+              "active": 1,
+              "limit": 1
+            },
+            "timestamp": "2024-04-15T10:00:01Z"
+          }
+        ]
+      },
+      "ground_truth": {
+        "expected_tool_calls": [
+          {
+            "name": "search",
+            "arguments": {
+              "active": true,
+              "limit": 1.0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "nested_boolean_and_number",
+      "description": "Compare nested flags by type and ignore object key order",
+      "scenario_type": "partial",
+      "expected_score": 0.5,
+      "trace": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "Search",
+            "timestamp": "2024-04-15T10:00:00Z"
+          }
+        ],
+        "tool_calls": [
+          {
+            "name": "search",
+            "arguments": {
+              "filters": [
+                {
+                  "active": false
+                }
+              ],
+              "options": {
+                "exact": true,
+                "parts": [
+                  false,
+                  1.0
+                ]
+              }
+            },
+            "timestamp": "2024-04-15T10:00:01Z"
+          }
+        ]
+      },
+      "ground_truth": {
+        "expected_tool_calls": [
+          {
+            "name": "search",
+            "arguments": {
+              "filters": [
+                {
+                  "active": 0.0
+                }
+              ],
+              "options": {
+                "parts": [
+                  false,
+                  1
+                ],
+                "exact": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "missing_ground_truth",
       "description": "No ground truth provided - should return None",
       "scenario_type": "not_applicable",

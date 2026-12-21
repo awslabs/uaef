@@ -16,6 +16,21 @@ from uaef.models.metric_score import MetricScore
 from uaef.models.tool_call import ToolCall
 
 
+def _same_argument(expected: Any, actual: Any) -> bool:
+    """Compare JSON arguments without treating booleans as 0 or 1."""
+    if isinstance(expected, bool) or isinstance(actual, bool):
+        return expected is actual
+    if isinstance(expected, dict) and isinstance(actual, dict):
+        return expected.keys() == actual.keys() and all(
+            _same_argument(value, actual[key]) for key, value in expected.items()
+        )
+    if isinstance(expected, list) and isinstance(actual, list):
+        return len(expected) == len(actual) and all(
+            _same_argument(left, right) for left, right in zip(expected, actual)
+        )
+    return expected == actual
+
+
 def _compare_params(expected: Dict[str, Any], actual: Dict[str, Any]) -> float:
     """
     Compare two parameter dictionaries using key-value pair matching.
@@ -42,17 +57,10 @@ def _compare_params(expected: Dict[str, Any], actual: Dict[str, Any]) -> float:
     if len(all_keys) == 0:
         return 1.0
 
-    # Count matching key-value pairs with type-aware comparison
-    matched_keys = 0
-    for key in expected.keys():
-        if key in actual:
-            expected_val = expected[key]
-            actual_val = actual[key]
-
-            # Direct comparison (respects types)
-            # For nested structures, this will compare recursively
-            if expected_val == actual_val:
-                matched_keys += 1
+    matched_keys = sum(
+        key in actual and _same_argument(value, actual[key])
+        for key, value in expected.items()
+    )
 
     # Score = matched keys / total unique keys
     return matched_keys / len(all_keys)
