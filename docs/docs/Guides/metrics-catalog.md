@@ -95,7 +95,9 @@ Source: [`src/uaef/metrics/tool_calling.py`](https://github.com/awslabs/uaef/blo
 ### parameter_quality
 `ParameterQualityMetric` — Per-call key-value pair matching with type awareness. Deterministic, requires ground truth.
 
-`score = matched_keys / total_unique_keys` (averaged across matched tool calls, penalized for extra calls)
+Each matched pair earns `matched_keys / total_unique_keys` credit, or full credit if both argument lists are empty. An unmatched call earns zero.
+
+`score = sum(pair_credits) / max(len(expected), len(actual))`
 
 - **Good**: Expected `divide(dividend=10, divisor=2)`, called same → **1.0**
 - **Partial**: Expected `search(query="paris", limit=10)`, called `search(query="paris")` → **0.5** (1 of 2 keys)

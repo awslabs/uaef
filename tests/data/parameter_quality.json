@@ -37,6 +37,73 @@
       }
     },
     {
+      "name": "unrelated_call_with_missing_steps",
+      "description": "One correct call out of four expected calls gains no credit from an unrelated lookup",
+      "scenario_type": "partial_match",
+      "expected_score": 0.25,
+      "trace": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "Check the weather in Paris, London, Rome and Madrid",
+            "timestamp": "2024-04-15T10:00:00Z"
+          }
+        ],
+        "tool_calls": [
+          {
+            "name": "weather",
+            "arguments": {"city": "Paris"},
+            "timestamp": "2024-04-15T10:00:01Z"
+          },
+          {
+            "name": "time",
+            "arguments": {"city": "Paris"},
+            "timestamp": "2024-04-15T10:00:02Z"
+          }
+        ]
+      },
+      "ground_truth": {
+        "expected_tool_calls": [
+          {"name": "weather", "arguments": {"city": "Paris"}},
+          {"name": "weather", "arguments": {"city": "London"}},
+          {"name": "weather", "arguments": {"city": "Rome"}},
+          {"name": "weather", "arguments": {"city": "Madrid"}}
+        ]
+      }
+    },
+    {
+      "name": "more_calls_than_expected",
+      "description": "An additional tool call still reduces the score for a complete trace",
+      "scenario_type": "extra_calls",
+      "expected_score": 0.5,
+      "trace": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "Check the weather in Paris",
+            "timestamp": "2024-04-15T10:00:00Z"
+          }
+        ],
+        "tool_calls": [
+          {
+            "name": "weather",
+            "arguments": {"city": "Paris"},
+            "timestamp": "2024-04-15T10:00:01Z"
+          },
+          {
+            "name": "time",
+            "arguments": {"city": "Paris"},
+            "timestamp": "2024-04-15T10:00:02Z"
+          }
+        ]
+      },
+      "ground_truth": {
+        "expected_tool_calls": [
+          {"name": "weather", "arguments": {"city": "Paris"}}
+        ]
+      }
+    },
+    {
       "name": "swapped_parameters",
       "description": "Parameters swapped (same values, wrong keys)",
       "scenario_type": "argument_swap",
