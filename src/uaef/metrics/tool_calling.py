@@ -448,17 +448,9 @@ class ParameterQualityMetric(BaseMetric):
             if best_idx >= 0:
                 matched_actual_indices.add(best_idx)
 
-        # Calculate average parameter quality
-        base_score = sum(param_scores) / len(param_scores) if param_scores else 0.0
-
-        # Apply penalty for extra calls
+        # Missing calls already contribute zero. Extra calls can only increase the denominator.
+        score = sum(param_scores) / max(len(expected_tool_calls), len(actual_tool_calls))
         extra_calls = len(actual_tool_calls) - len(matched_actual_indices)
-        if extra_calls > 0:
-            # Penalize proportionally
-            penalty_factor = len(expected_tool_calls) / len(actual_tool_calls)
-            score = base_score * penalty_factor
-        else:
-            score = base_score
 
         # Generate reasoning
         if score == 1.0:
